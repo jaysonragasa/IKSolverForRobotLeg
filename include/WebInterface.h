@@ -76,6 +76,14 @@ const char index_html[] PROGMEM = R"rawliteral(
 
     <!-- Bottom Center: Gait & AutoBalance -->
     <div class="ui-layer bottom-6 left-1/2 transform -translate-x-1/2 flex flex-col items-center">
+        <!-- Gait Selection -->
+        <div class="flex space-x-1 mb-2 bg-gray-800 p-1 rounded-lg border border-gray-700">
+            <button onclick="setGaitType(0)" id="btnGait0" class="btn-gait-type bg-gray-700 text-gray-400 hover:text-white px-3 py-1 text-[10px] font-bold rounded transition-colors">WALK</button>
+            <button onclick="setGaitType(1)" id="btnGait1" class="btn-gait-type bg-blue-600 text-white px-3 py-1 text-[10px] font-bold rounded transition-colors shadow-[0_0_8px_rgba(37,99,235,0.6)]">TROT</button>
+            <button onclick="setGaitType(2)" id="btnGait2" class="btn-gait-type bg-gray-700 text-gray-400 hover:text-white px-3 py-1 text-[10px] font-bold rounded transition-colors">PACE</button>
+            <button onclick="setGaitType(3)" id="btnGait3" class="btn-gait-type bg-gray-700 text-gray-400 hover:text-white px-3 py-1 text-[10px] font-bold rounded transition-colors">BOUND</button>
+        </div>
+
         <div class="grid grid-cols-3 gap-2 mb-4">
             <button onclick="setGait('rotate_left')" class="btn-gait">ROT L</button>
             <button onclick="setGait('forward')" class="btn-gait">FWD</button>
@@ -384,6 +392,18 @@ const char index_html[] PROGMEM = R"rawliteral(
                 isGaitActive = true;
             }
             fetch(`/gait?cmd=${cmd}`);
+        }
+
+        function setGaitType(type) {
+            fetch(`/gait_type?type=${type}`);
+            for (let i = 0; i < 4; i++) {
+                let btn = document.getElementById('btnGait' + i);
+                if (i === type) {
+                    btn.className = "btn-gait-type bg-blue-600 text-white px-3 py-1 text-[10px] font-bold rounded transition-colors shadow-[0_0_8px_rgba(37,99,235,0.6)]";
+                } else {
+                    btn.className = "btn-gait-type bg-gray-700 text-gray-400 hover:text-white px-3 py-1 text-[10px] font-bold rounded transition-colors";
+                }
+            }
         }
 
         function calibrate() { fetch('/calibrate'); }

@@ -117,6 +117,10 @@ void RobotController::setToggles(bool autoBal, bool pidEn) {
     preferences.putBool("pid_en", pidEn);
 }
 
+void RobotController::setGaitType(GaitType type) {
+    gaitController.setGaitType(type);
+}
+
 void RobotController::setLogicalOffset(int leg, int joint, float offset) {
     uint8_t pin = 0;
     String suffix = "";

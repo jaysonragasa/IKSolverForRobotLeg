@@ -51,6 +51,10 @@ void GaitController::setToggles(bool autoBal, bool pid) {
     pidEnabled = pid;
 }
 
+void GaitController::setGaitType(GaitType type) {
+    currentGaitType = type;
+}
+
 /**
  * @brief Main physics execution loop. Runs every iteration of the main loop.
  * Integrates IMU auto-balancing, translates joystick vectors, calculates
@@ -119,18 +123,8 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
     }
     if (pidMultiplier < 0.0f) pidMultiplier = 0.0f;
     if (pidMultiplier > 1.0f) pidMultiplier = 1.0f;
-
-    float stepLength = 80.0f; 
-    float stepHeight = 15.0f;
     
     for (int i = 0; i < 4; i++) {
-        // Trot gait phases: FL(0) and HR(3) are phase 0, FR(1) and HL(2) are phase 0.5
-        float legPhase = gaitPhase;
-        if (i == 1 || i == 2) {
-            legPhase += 0.5f;
-            if (legPhase >= 1.0f) legPhase -= 1.0f;
-        }
-
         float x = baseX;
         float y = baseY;
         float z = baseZ;
@@ -184,6 +178,40 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
             rollOffset  = (stabRollOffset * pidMultiplier)  + (manualRollOffset  * (1.0f - pidMultiplier));
         }
 
+        // ------------------
+        // PER-LEG KINEMATICS
+        // ------------------
+        float stepHeight = 15.0f;
+        float stepLength = 80.0f;
+        
+        // Phase calculations based on GaitType
+        float legPhase = gaitPhase;
+        float swingRatio = 0.5f;
+
+        switch (currentGaitType) {
+            case GaitType::WALK:
+                swingRatio = 0.25f; // 1 leg in air at a time (75% stance)
+                if (i == 0)      legPhase += 0.00f; // FL
+                else if (i == 3) legPhase += 0.25f; // HR
+                else if (i == 1) legPhase += 0.50f; // FR
+                else if (i == 2) legPhase += 0.75f; // HL
+                break;
+            case GaitType::TROT:
+                swingRatio = 0.50f; // Diagonal pairs
+                if (i == 1 || i == 2) legPhase += 0.5f;
+                break;
+            case GaitType::PACE:
+                swingRatio = 0.50f; // Lateral pairs
+                if (i == 1 || i == 3) legPhase += 0.5f; // Right legs out of phase with Left
+                break;
+            case GaitType::BOUND:
+                swingRatio = 0.50f; // Front/Back pairs
+                if (i == 2 || i == 3) legPhase += 0.5f; // Hind legs out of phase with Front
+                break;
+        }
+
+        if (legPhase >= 1.0f) legPhase -= 1.0f;
+
         // Apply offsets
         // Pitch: Front legs (0, 1) go up/down, Hind legs (2, 3) do opposite
         y += (i < 2) ? pitchOffset : -pitchOffset;
@@ -197,25 +225,25 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
             float swingProgress = 0.0f;
             float stanceProgress = 0.0f;
 
-            if (legPhase < 0.5f) {
-                swingProgress = legPhase * 2.0f; // 0 to 1
+            if (legPhase < swingRatio) {
+                swingProgress = legPhase / swingRatio; // 0 to 1
                 y += sin(swingProgress * PI) * stepHeight;
             } else {
-                stanceProgress = (legPhase - 0.5f) * 2.0f; // 0 to 1
+                stanceProgress = (legPhase - swingRatio) / (1.0f - swingRatio); // 0 to 1
             }
 
             // Direction & Turn Mixing
             // Throttle dictates forward/backward (Forward = negative X physical)
             float dx = -s_throttle; 
-            // Strafe dictates left/right (Left = negative Z physical)
-            float dz = -s_strafe;
+            // Strafe dictates left/right
+            float dz = s_strafe;
 
             // Yaw dictates rotation (Add to left, subtract from right)
-            if (i % 2 == 0) { dx += s_yaw; } // Left legs
-            else            { dx -= s_yaw; } // Right legs
+            if (i % 2 == 0) { dx -= s_yaw; } // Left legs
+            else            { dx += s_yaw; } // Right legs
 
             // Apply calculated vector dynamically based on stance/swing phase
-            if (legPhase < 0.5f) {
+            if (legPhase < swingRatio) {
                 // Swing phase: move from -1 to 1 smoothly
                 float move = -cos(swingProgress * PI); 
                 x += move * dx * (stepLength / 2.0f);
@@ -229,17 +257,22 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
 
             // Cheetah Centerline Tracking (Cat Walk)
             float catWalkZ = 0;
-            if (legPhase < 0.5f) {
+            if (legPhase < swingRatio) {
                 catWalkZ = sin(swingProgress * PI) * 15.0f; // swing out 15mm
             } else {
                 catWalkZ = -sin(stanceProgress * PI) * 20.0f; // track in 20mm
             }
-            z += catWalkZ;
+            
+            // Mirror the Z tracking so legs move symmetrically relative to the chassis
+            float sideMult = (i % 2 == 0) ? 1.0f : -1.0f; 
+            z += catWalkZ * sideMult;
             
             // Shoulder / Spine Flexion (Pogo Bounce)
-            // Apply the same bounce phase to all legs simultaneously
-            float flexY = (cos(legPhase * 2.0f * PI) - 1.0f) * 10.0f * moveSpeed; 
-            y += flexY;
+            // Completely disabled because at high speeds, this pushed the target Y
+            // deeply negative, extending the leg into the ground during swing,
+            // which caused negative clearance and propelled the robot backward.
+            // float flexY = (cos(legPhase * 2.0f * PI) - 1.0f) * 10.0f * moveSpeed; 
+            // y += flexY;
         }
 
         LegAngles angles = IKSolver::calculate(x, y, z, 0, 0, 0);

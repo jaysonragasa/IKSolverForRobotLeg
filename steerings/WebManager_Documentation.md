@@ -26,6 +26,17 @@ void WebManager::handleRC() {
 ```
 **Engineering Note:** The Web UI sends joystick data encoded as floating-point URL arguments at 20Hz. The `WebManager` parses these strings to floats and passes them to the `RobotController`. This decoupling allows the UI to disconnect or crash without halting the physical robot; if the `/rc` endpoint stops receiving data, the physics engine maintains its last known momentum state until a `/gait?cmd=stop` is explicitly issued or a watchdog intervenes.
 
+### The Macro Command Endpoints (`/gait` & `/gait_type`)
+```cpp
+void WebManager::handleGaitType() {
+    int t = server.arg("type").toInt();
+    robot.setGaitType((GaitType)t);
+}
+```
+Instead of manually driving the robot, the UI can trigger pre-programmed behaviors:
+* `/gait?cmd=forward` triggers a constant, hardcoded forward velocity vector.
+* `/gait_type?type=0` hot-swaps the underlying physics math between `Walk`, `Trot`, `Pace`, and `Bound` gaits on the fly without interrupting momentum.
+
 ### The Inverse Kinematics Endpoint (`/pose` & `/ik`)
 Allows the 3D visualizer in the browser to scrub physical slider values and force the robot's IK solver to track those variables instantly.
 *   It accepts raw X, Y, Z coordinates (in millimeters) and absolute Pitch/Roll overrides.

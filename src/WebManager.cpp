@@ -55,6 +55,7 @@ void WebManager::setupRoutes() {
     server.on("/ik", HTTP_GET, [this]() { handleIK(); });
     server.on("/rc", HTTP_GET, [this]() { handleRC(); });
     server.on("/gait", HTTP_GET, [this]() { handleGait(); });
+    server.on("/gait_type", HTTP_GET, [this]() { handleGaitType(); });
     server.on("/pid", HTTP_GET, [this]() { handlePID(); });
     server.on("/deadband", HTTP_GET, [this]() { handleDeadband(); });
     server.on("/calibrate", HTTP_GET, [this]() { handleCalibrate(); });
@@ -111,6 +112,18 @@ void WebManager::handleGait() {
         else if (cmd == "rotate_right") robot.setRC(0, 1.0, 0, 0, 0);
     }
     server.send(200, "text/plain", "OK");
+}
+
+void WebManager::handleGaitType() {
+    if (server.hasArg("type")) {
+        int t = server.arg("type").toInt();
+        if (t >= 0 && t <= 3) {
+            robot.setGaitType((GaitType)t);
+            server.send(200, "text/plain", "Gait Type Set");
+            return;
+        }
+    }
+    server.send(400, "text/plain", "Bad Args");
 }
 
 void WebManager::handlePID() {

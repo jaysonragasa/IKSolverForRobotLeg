@@ -43,6 +43,7 @@ private:
     void handleIK();        ///< Handles static pose targets
     void handleRC();        ///< Handles joystick commands
     void handleGait();      ///< Handles macro gait commands
+    void handleGaitType();  ///< Handles switching between Walk, Trot, Pace, Bound
     void handlePID();       ///< Handles PID tuning adjustments
     void handleDeadband();  ///< Handles IMU sensitivity
     void handleCalibrate(); ///< Handles IMU leveling trigger

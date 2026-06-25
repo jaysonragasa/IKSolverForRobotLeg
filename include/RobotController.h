@@ -61,6 +61,11 @@ public:
     void setToggles(bool autoBalance, bool pidEnabled);
 
     /**
+     * @brief Sets the active walking gait pattern.
+     */
+    void setGaitType(GaitType type);
+
+    /**
      * @brief Sets and saves a mechanical zero-point calibration for a specific joint.
      * @param leg The leg index (0-3).
      * @param joint The joint index (0=Coxa, 1=Femur, 2=Tibia).

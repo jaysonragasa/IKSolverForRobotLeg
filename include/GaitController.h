@@ -2,6 +2,13 @@
 #include <Arduino.h>
 #include "ServoController.h"
 
+enum class GaitType {
+    WALK,   // Creep walk, 1 leg at a time (very stable, slow)
+    TROT,   // Diagonal pairs (fast, wobbly)
+    PACE,   // Lateral pairs (left legs, then right legs)
+    BOUND   // Front pair, then back pair (like a galloping horse)
+};
+
 /**
  * @class GaitController
  * @brief Handles the physics engine, autonomous gait generation, and PID auto-balancing.
@@ -60,6 +67,12 @@ public:
     void setToggles(bool autoBal, bool pid);
 
     /**
+     * @brief Sets the active walking gait pattern.
+     * @param type The selected GaitType (WALK, TROT, etc)
+     */
+    void setGaitType(GaitType type);
+
+    /**
      * @brief The core physics calculation loop. Applies IK targets, mixes RC input,
      * calculates auto-balance vectors, processes active gaits, and commands servos.
      * @param baseX The base IK target X for all legs.
@@ -84,4 +97,5 @@ private:
     float gaitPhase;
     unsigned long lastGaitTime;
     float pidMultiplier;
+    GaitType currentGaitType = GaitType::TROT; // Default to Trot
 };
