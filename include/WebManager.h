@@ -38,6 +38,11 @@ private:
      */
     void setupRoutes();
 
+    /**
+     * @brief Initializes the ArduinoOTA service for wireless firmware updates.
+     */
+    void setupOTA();
+
     // Endpoints
     void handleRoot();      ///< Serves the HTML/JS Web Interface
     void handleIK();        ///< Handles static pose targets

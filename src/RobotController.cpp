@@ -1,3 +1,4 @@
+#include <Arduino.h>
 #include "RobotController.h"
 #include "Config.h"
 #include <WiFi.h>
@@ -7,43 +8,68 @@
  * and zeroing out the initial IK pose.
  */
 RobotController::RobotController() 
-    : gaitController(servoController), tX(0), tY(-100), tZ(28) {}
+    : gaitController(servoController),
+      tX(Config::DEFAULT_IK_X), tY(Config::DEFAULT_IK_Y), tZ(Config::DEFAULT_IK_Z) {}
 
 /**
  * @brief System boot sequence. Initializes I2C, starts all hardware managers,
  * and restores the exact previous state and calibration from NVS.
  */
 void RobotController::begin() {
+    // Start I2C explicitly on pins 21/22
+    //Wire.begin(21, 22);
+    Wire.begin(6, 7);
+
     // Explicitly start I2C on pins 21 and 22 for ESP32
     // Wire.begin(21, 22); is already called inside imuManager.init() now, 
     // but doing it here or there is fine.
-    imuManager.init();
+    // imuManager.init();
+
+    // delay(1500);
     
     Wire.setClock(400000); // Fast I2C for faster OLED updates
-
+    Serial.println("displayManager.begin().");
     displayManager.begin();
+
+    // delay(1500);
+
+    Serial.println("servoController.begin()");
     servoController.begin();
 
+    // CRITICAL FIX: Adafruit libraries (OLED and PWM) call Wire.begin() internally 
+    // without arguments. On ESP32-S3, this resets the I2C pins back to default!
+    // We MUST force them back to 6 and 7 here after all libraries have initialized.
+    Wire.begin(6, 7);
+
+    // delay(1500);
+
     // Load IK Target Pose
+    Serial.println("read default ik values");
     preferences.begin("robot", false);
-    tX = preferences.getFloat("ik_tx", 0.0f);
-    tY = preferences.getFloat("ik_ty", -100.0f);
-    tZ = preferences.getFloat("ik_tz", 28.0f);
+    tX = preferences.getFloat("ik_tx", Config::DEFAULT_IK_X);
+    tY = preferences.getFloat("ik_ty", Config::DEFAULT_IK_Y);
+    tZ = preferences.getFloat("ik_tz", Config::DEFAULT_IK_Z);
 
     // Load PID values from NVS
+    Serial.println("read default PID values.");
     float p = preferences.getFloat("pid_p", 1.0f);
     float i = preferences.getFloat("pid_i", 0.0f);
     float d = preferences.getFloat("pid_d", 0.0f);
     gaitController.setPID(p, i, d);
 
+    Serial.println("read default IMU deadband.");
     float db = preferences.getFloat("imu_db", 0.0f);
     gaitController.setIMUDeadband(db);
 
+    Serial.println("read ab_en default value.");
     bool ab = preferences.getBool("ab_en", false);
+
+    Serial.println("read pid_en default value.");
     bool pidEn = preferences.getBool("pid_en", false);
     gaitController.setToggles(ab, pidEn);
 
     // Load Logical Offsets
+    Serial.println("Loading logical offsets.");
     for (int i = 0; i < 4; i++) {
         String prefix = "off_l" + String(i);
         
@@ -57,6 +83,7 @@ void RobotController::begin() {
         servoController.setOffset(Config::LEGS[i].tibia, tibiaOff);
     }
 
+    Serial.println("ALL loaded and read. Standup.");
     updateHardware(); // Initial pose
 }
 
@@ -68,9 +95,21 @@ void RobotController::update() {
     imuManager.update();
     
     // Pass the calculated absolute body orientation down to the physics engine
+    // Serial.println("RobotController::update()");
+    // Serial.print("pitch: ");
+    // Serial.print(imuManager.getPitch());
+    // Serial.print("roll: ");
+    // Serial.println(imuManager.getRoll());
+    
     gaitController.setIMU(imuManager.getPitch(), imuManager.getRoll());
     gaitController.setIMUGyro(imuManager.getGyroPitchRate(), imuManager.getGyroRollRate());
     
+    // Serial.print("tX: ");
+    // Serial.print(tX);
+    // Serial.print("tY: ");
+    // Serial.print(tY);
+    // Serial.print("tZ: ");
+    // Serial.println(tZ);
     gaitController.update(tX, tY, tZ);
 
     // Track Loop Hz and update OLED every 1 second

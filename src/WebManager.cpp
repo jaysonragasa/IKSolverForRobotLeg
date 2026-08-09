@@ -2,6 +2,7 @@
 #include "WebInterface.h"
 #include "Config.h"
 #include <WiFi.h>
+#include <ArduinoOTA.h>
 
 /**
  * @brief Construct a new WebManager and binds to the RobotController on port 80.
@@ -13,6 +14,7 @@ WebManager::WebManager(RobotController& robot) : robot(robot), server(80) {}
  */
 void WebManager::begin() {
     connectWiFi();
+    setupOTA();
     setupRoutes();
     server.begin();
 }
@@ -23,6 +25,7 @@ void WebManager::begin() {
  */
 void WebManager::update() {
     server.handleClient();
+    ArduinoOTA.handle();
 }
 
 /**
@@ -62,6 +65,44 @@ void WebManager::setupRoutes() {
     server.on("/offset", HTTP_GET, [this]() { handleOffset(); });
     server.on("/toggle", HTTP_GET, [this]() { handleToggle(); });
     server.on("/state", HTTP_GET, [this]() { handleState(); });
+}
+
+/**
+ * @brief Configures and starts the ArduinoOTA service.
+ */
+void WebManager::setupOTA() {
+    ArduinoOTA.setHostname("askalbot-rc");
+    // ArduinoOTA.setPassword("admin"); // Optional: set a password for OTA
+
+    ArduinoOTA.onStart([]() {
+        String type;
+        if (ArduinoOTA.getCommand() == U_FLASH) {
+            type = "sketch";
+        } else {
+            type = "filesystem";
+        }
+        Serial.println("Start updating " + type);
+    });
+
+    ArduinoOTA.onEnd([]() {
+        Serial.println("\nEnd");
+    });
+
+    ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
+        Serial.printf("Progress: %u%%\r", (progress / (total / 100)));
+    });
+
+    ArduinoOTA.onError([](ota_error_t error) {
+        Serial.printf("Error[%u]: ", error);
+        if (error == OTA_AUTH_ERROR) Serial.println("Auth Failed");
+        else if (error == OTA_BEGIN_ERROR) Serial.println("Begin Failed");
+        else if (error == OTA_CONNECT_ERROR) Serial.println("Connect Failed");
+        else if (error == OTA_RECEIVE_ERROR) Serial.println("Receive Failed");
+        else if (error == OTA_END_ERROR) Serial.println("End Failed");
+    });
+
+    ArduinoOTA.begin();
+    Serial.println("OTA Service Started.");
 }
 
 /**

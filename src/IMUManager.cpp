@@ -15,9 +15,6 @@ IMUManager::IMUManager() : pitch(0), roll(0), pitchOffset(0), rollOffset(0),
  * @return true if successful, false otherwise.
  */
 bool IMUManager::init() {
-    // Start I2C explicitly on pins 21/22
-    Wire.begin(21, 22);
-
     if (!mpu.begin()) {
         Serial.println("Failed to find MPU6050 chip");
         return false;

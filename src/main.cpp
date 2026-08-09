@@ -8,6 +8,7 @@ WebManager webManager(robot);
 
 void setup() {
     Serial.begin(115200);
+    delay(2000); // CRITICAL: Wait for PCA9685 and power supply to stabilize before sending I2C commands
 
     // Initialize hardware (I2C, Servos, OLED, initial pose)
     robot.begin();

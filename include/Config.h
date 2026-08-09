@@ -40,8 +40,8 @@ namespace Config {
     // The current physical reality is mapped below:
     constexpr LegPins LEGS[4] = {
         {8, 9, 10},   // Front-Left  (Physical Group 3)
-        {4, 5, 6},    // Front-Right (Physical Group 2)
-        {12, 13, 14}, // Hind-Left   (Physical Group 4)
+        {12, 13, 14},    // Front-Right (Physical Group 2)
+        {4, 5, 6}, // Hind-Left   (Physical Group 4)
         {0, 1, 2}     // Hind-Right  (Physical Group 1)
     };
 
@@ -100,6 +100,52 @@ namespace Config {
     constexpr float L_COXA = 28.0f;
     constexpr float L_FEMUR = 50.0f;
     constexpr float L_TIBIA = 72.0f;
+
+    // --- Default IK Pose (mm) ---
+    // The resting foot target used on first boot (before any NVS-saved pose exists) and
+    // as the fallback when NVS is empty. See Kinematics for the coordinate convention:
+    // -X forward, -Y toward ground, -Z left.
+    constexpr float DEFAULT_IK_X = 10.0f;
+    constexpr float DEFAULT_IK_Y = -100.0f;
+    constexpr float DEFAULT_IK_Z = 50.0f;
+
+    /**
+     * @struct GaitParams
+     * @brief Per-gait stride shaping used by GaitController::update().
+     */
+    struct GaitParams {
+        float swingRatio; ///< Fraction of the cycle a leg spends in the air (0-1)
+        float stepHeight; ///< Peak foot lift during swing (mm)
+        float stepLength; ///< Total stride reach (mm)
+        float liftShape;  ///< Swing vertical profile: 1.0 = smooth sine arc,
+                          ///< <1.0 = flat-topped "marching" lift (foot hangs high mid-swing)
+    };
+
+    // --- Gait Speed / Throttle Response ---
+    // Step cadence (how fast the legs cycle) as a function of stick magnitude.
+    // The engine maps throttle 0..1 to a cadence between MIN and MAX Hz, shaped by
+    // GAMMA so a light stick still produces a brisk, usable walking speed instead of
+    // a slow struggle.
+    //   GAIT_MIN_HZ  - cadence at the smallest non-zero input (the "floor")
+    //   GAIT_MAX_HZ  - cadence at full stick
+    //   GAIT_SPEED_GAMMA - <1.0 boosts the low end (0.5 = strong boost, 1.0 = linear)
+    constexpr float GAIT_MIN_HZ = 1.2f;
+    constexpr float GAIT_MAX_HZ = 2.5f;
+    constexpr float GAIT_SPEED_GAMMA = 0.55f;
+
+    // --- Gait Tuning ---
+    // Indexed by GaitType (WALK=0, TROT=1, PACE=2, BOUND=3). Tune the feel of each
+    // gait here without touching the physics engine.
+    //
+    // TROT is tuned as a Boston Dynamics "Spot"-style marching trot: tall, crisp foot
+    // lift that holds high through mid-swing, with a shorter, more deliberate stride.
+    constexpr GaitParams GAITS[4] = {
+        // swingRatio, stepHeight, stepLength, liftShape
+        {0.25f, 15.0f, 80.0f, 1.00f}, // WALK  - creep, one leg airborne, gentle arc
+        {0.50f, 15.0f, 60.0f, 0.55f}, // TROT  - marching trot (Spot-style)
+        {0.50f, 15.0f, 80.0f, 1.00f}, // PACE  - lateral pairs, gentle arc
+        {0.50f, 15.0f, 80.0f, 1.00f}  // BOUND - front/back pairs, gentle arc
+    };
 
     // --- OLED Setup ---
     constexpr uint8_t SCREEN_WIDTH = 128;

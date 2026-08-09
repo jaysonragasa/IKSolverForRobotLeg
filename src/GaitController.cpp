@@ -19,6 +19,18 @@ void GaitController::setRC(float t, float y, float p, float r, float s) {
     rcPitch = p;
     rcRoll = r;
     rcStrafe = s;
+    
+    // Serial.print("GaitController:setRC()");
+    // Serial.print("t: ");
+    // Serial.print(t);
+    // Serial.print(" y: ");
+    // Serial.print(y);
+    // Serial.print(" p: ");
+    // Serial.print(p);
+    // Serial.print(" r: ");
+    // Serial.print(r);
+    // Serial.print(" s: ");
+    // Serial.println(s);
 }
 
 void GaitController::setIMU(float pitch, float roll) {
@@ -65,6 +77,13 @@ void GaitController::setGaitType(GaitType type) {
  * @param baseTz Absolute target Z.
  */
 void GaitController::update(float baseX, float baseY, float baseZ) {
+    // Serial.print("baseX: ");
+    // Serial.print(baseX);
+    // Serial.print(" baseY: ");
+    // Serial.print(baseY);
+    // Serial.print("baseZ: ");
+    // Serial.println(baseZ);
+
     unsigned long now = millis();
     float dt = (now - lastGaitTime) / 1000.0f;
     lastGaitTime = now;
@@ -85,6 +104,14 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
     s_pitch += (rcPitch - s_pitch) * poseLerp;
     s_roll += (rcRoll - s_roll) * poseLerp;
 
+    // --- DEBUG LOGGING ---
+    static unsigned long lastDebugTime = 0;
+    bool shouldDebug = (now - lastDebugTime >= 1000);
+    if (shouldDebug) {
+        lastDebugTime = now;
+        Serial.printf("[Gait] dt:%.3f rcT:%.2f sT:%.2f ", dt, rcThrottle, s_throttle);
+    }
+
     // --- CONTINUOUS STATE LOGIC ---
     float moveSpeed = sqrt(s_throttle * s_throttle + s_yaw * s_yaw + s_strafe * s_strafe);
     if (moveSpeed > 1.0f) moveSpeed = 1.0f;
@@ -94,7 +121,12 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
 
     // Advance the gait phase ONLY if we are commanding movement
     if (moveSpeed > 0.02f) { // tighter deadzone now that it's smoothed
-        gaitPhase += dt * moveSpeed * 2.0f; // max 2 cycles per sec
+        // Map stick magnitude (0..1) to a step cadence in Hz. A gamma curve boosts the
+        // low end and a minimum floor keeps a light stick brisk, so the dog doesn't
+        // struggle at low throttle. Tune in Config.
+        float shaped = pow(moveSpeed, Config::GAIT_SPEED_GAMMA); // 0..1, low-end boosted
+        float cadenceHz = Config::GAIT_MIN_HZ + shaped * (Config::GAIT_MAX_HZ - Config::GAIT_MIN_HZ);
+        gaitPhase += dt * cadenceHz;
         if (gaitPhase >= 1.0f) gaitPhase -= 1.0f;
     } else {
         // When stopped, gently advance phase forward to the nearest resting posture (0.0 or 0.5)
@@ -116,6 +148,8 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
     // Automatically disable auto-balance
     // when the joystick commands a walk or a pose.
     // ==========================================
+    // disable this for now.
+    // ==========================================
     if (activeInput > 0.05f) {
         pidMultiplier -= dt * 2.0f; 
     } else if (gaitPhase == 0.0f || gaitPhase == 0.5f) {
@@ -123,6 +157,7 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
     }
     if (pidMultiplier < 0.0f) pidMultiplier = 0.0f;
     if (pidMultiplier > 1.0f) pidMultiplier = 1.0f;
+    // pidMultiplier = 1;
     
     for (int i = 0; i < 4; i++) {
         float x = baseX;
@@ -130,8 +165,8 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
         float z = baseZ;
 
         // --- PITCH & ROLL (Manual + Auto-Balance Blending) ---
-        float manualPitchOffset = s_pitch * 40.0f; // Pitch max 40mm
-        float manualRollOffset  = s_roll * 40.0f;
+        float manualPitchOffset = s_pitch * 40.0f;  // Pitch max 40mm
+        float manualRollOffset  = -s_roll * 40.0f;  // Negated: RC roll stick was reversed
 
         float pitchOffset = manualPitchOffset;
         float rollOffset  = manualRollOffset;
@@ -181,36 +216,46 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
         // ------------------
         // PER-LEG KINEMATICS
         // ------------------
-        float stepHeight = 15.0f;
-        float stepLength = 80.0f;
-        
+        // Stride shaping is defined per-gait in Config::GAITS (tune it there, not here).
+        //   stepHeight - peak foot lift during swing (mm)
+        //   stepLength - total stride reach (mm)
+        //   liftShape  - 1.0 = smooth sine arc, <1.0 = flat-topped "marching" lift
+        const Config::GaitParams& gait = Config::GAITS[(int)currentGaitType];
+        float stepHeight = gait.stepHeight;
+        float stepLength = gait.stepLength;
+        float liftShape  = gait.liftShape;
+
         // Phase calculations based on GaitType
         float legPhase = gaitPhase;
-        float swingRatio = 0.5f;
+        float swingRatio = gait.swingRatio;
 
         switch (currentGaitType) {
             case GaitType::WALK:
-                swingRatio = 0.25f; // 1 leg in air at a time (75% stance)
+                // 1 leg in air at a time (75% stance)
                 if (i == 0)      legPhase += 0.00f; // FL
                 else if (i == 3) legPhase += 0.25f; // HR
                 else if (i == 1) legPhase += 0.50f; // FR
                 else if (i == 2) legPhase += 0.75f; // HL
                 break;
             case GaitType::TROT:
-                swingRatio = 0.50f; // Diagonal pairs
+                // Marching trot (Boston Dynamics "Spot" style): diagonal pairs.
                 if (i == 1 || i == 2) legPhase += 0.5f;
                 break;
             case GaitType::PACE:
-                swingRatio = 0.50f; // Lateral pairs
-                if (i == 1 || i == 3) legPhase += 0.5f; // Right legs out of phase with Left
+                // Lateral pairs: right legs out of phase with left.
+                if (i == 1 || i == 3) legPhase += 0.5f;
                 break;
             case GaitType::BOUND:
-                swingRatio = 0.50f; // Front/Back pairs
-                if (i == 2 || i == 3) legPhase += 0.5f; // Hind legs out of phase with Front
+                // Front/back pairs: hind legs out of phase with front.
+                if (i == 2 || i == 3) legPhase += 0.5f;
                 break;
         }
 
         if (legPhase >= 1.0f) legPhase -= 1.0f;
+
+        if (i == 0 && shouldDebug) {
+            Serial.printf("mSpd:%.2f gPh:%.2f lPh:%.2f ", moveSpeed, gaitPhase, legPhase);
+        }
 
         // Apply offsets
         // Pitch: Front legs (0, 1) go up/down, Hind legs (2, 3) do opposite
@@ -227,7 +272,10 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
 
             if (legPhase < swingRatio) {
                 swingProgress = legPhase / swingRatio; // 0 to 1
-                y += sin(swingProgress * PI) * stepHeight;
+                // Raising sin() to a power < 1 flattens the top of the arc, so the foot
+                // snaps up quickly, hangs high through mid-swing, then snaps back down.
+                // liftShape = 1.0 reproduces the original gentle sinusoidal shuffle.
+                y += pow(sin(swingProgress * PI), liftShape) * stepHeight;
             } else {
                 stanceProgress = (legPhase - swingRatio) / (1.0f - swingRatio); // 0 to 1
             }
@@ -257,11 +305,11 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
 
             // Cheetah Centerline Tracking (Cat Walk)
             float catWalkZ = 0;
-            if (legPhase < swingRatio) {
-                catWalkZ = sin(swingProgress * PI) * 15.0f; // swing out 15mm
-            } else {
-                catWalkZ = -sin(stanceProgress * PI) * 20.0f; // track in 20mm
-            }
+            // if (legPhase < swingRatio) {
+            //     catWalkZ = sin(swingProgress * PI) * 20.0f; // swing out 15mm
+            // } else {
+            //     catWalkZ = -sin(stanceProgress * PI) * 20.0f; // track in 20mm
+            // }
             
             // Mirror the Z tracking so legs move symmetrically relative to the chassis
             float sideMult = (i % 2 == 0) ? 1.0f : -1.0f; 
@@ -275,7 +323,15 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
             // y += flexY;
         }
 
+        if (i == 0 && shouldDebug) {
+            Serial.printf("x:%.1f y:%.1f z:%.1f ", x, y, z);
+        }
+
         LegAngles angles = IKSolver::calculate(x, y, z, 0, 0, 0);
+
+        if (i == 0 && shouldDebug) {
+            Serial.printf("c:%.1f f:%.1f t:%.1f\n", angles.coxa, angles.femur, angles.tibia);
+        }
         servoController.setAngle(Config::LEGS[i].coxa, angles.coxa);
         servoController.setAngle(Config::LEGS[i].femur, angles.femur);
         servoController.setAngle(Config::LEGS[i].tibia, angles.tibia);
