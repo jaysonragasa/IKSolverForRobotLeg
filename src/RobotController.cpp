@@ -103,14 +103,25 @@ void RobotController::update() {
     
     gaitController.setIMU(imuManager.getPitch(), imuManager.getRoll());
     gaitController.setIMUGyro(imuManager.getGyroPitchRate(), imuManager.getGyroRollRate());
-    
-    // Serial.print("tX: ");
-    // Serial.print(tX);
-    // Serial.print("tY: ");
-    // Serial.print(tY);
-    // Serial.print("tZ: ");
-    // Serial.println(tZ);
-    gaitController.update(tX, tY, tZ);
+
+    if (poseActive) {
+        // STATIC POSE HOLD: smoothly interpolate each leg to its pose target and
+        // command it directly, bypassing the gait engine.
+        for (int i = 0; i < 4; i++) {
+            poseCurrent[i].x += (poseTarget[i].x - poseCurrent[i].x) * Config::POSE_LERP;
+            poseCurrent[i].y += (poseTarget[i].y - poseCurrent[i].y) * Config::POSE_LERP;
+            poseCurrent[i].z += (poseTarget[i].z - poseCurrent[i].z) * Config::POSE_LERP;
+
+            LegAngles angles = IKSolver::calculate(
+                poseCurrent[i].x, poseCurrent[i].y, poseCurrent[i].z, 0, 0, 0);
+            servoController.setAngle(Config::LEGS[i].coxa, angles.coxa);
+            servoController.setAngle(Config::LEGS[i].femur, angles.femur);
+            servoController.setAngle(Config::LEGS[i].tibia, angles.tibia);
+            currentAngles[i] = angles;
+        }
+    } else {
+        gaitController.update(tX, tY, tZ);
+    }
 
     // Track Loop Hz and update OLED every 1 second
     frameCount++;
@@ -135,6 +146,11 @@ void RobotController::setIK(float tx, float ty, float tz) {
 }
 
 void RobotController::setRC(float t, float y, float p, float r, float s) {
+    // Any non-zero movement/pose command releases a held static pose and hands
+    // control back to the gait engine.
+    if (poseActive && (t != 0.0f || y != 0.0f || p != 0.0f || r != 0.0f || s != 0.0f)) {
+        poseActive = false;
+    }
     gaitController.setRC(t, y, p, r, s);
 }
 
@@ -158,6 +174,33 @@ void RobotController::setToggles(bool autoBal, bool pidEn) {
 
 void RobotController::setGaitType(GaitType type) {
     gaitController.setGaitType(type);
+}
+
+void RobotController::setPose(PoseId pose) {
+    // Select the target stance. POWER_UP and IDLE share the idle standing pose.
+    const Config::BodyPose* bp = &Config::POSE_IDLE;
+    switch (pose) {
+        case PoseId::IDLE:       bp = &Config::POSE_IDLE; break;
+        case PoseId::POWER_UP:   bp = &Config::POSE_IDLE; break;
+        case PoseId::SIT:        bp = &Config::POSE_SIT;  break;
+        case PoseId::POWER_DOWN: bp = &Config::POSE_FOLD; break;
+    }
+
+    // Seed poseCurrent from the last commanded angles' target on first entry so the
+    // transition starts from where the legs already are, not from a jump.
+    if (!poseActive) {
+        for (int i = 0; i < 4; i++) {
+            poseCurrent[i] = { tX, tY, tZ };
+        }
+    }
+
+    for (int i = 0; i < 4; i++) {
+        poseTarget[i] = bp->legs[i];
+    }
+
+    // Stop any locomotion so the static pose isn't fought by the gait engine.
+    gaitController.setRC(0, 0, 0, 0, 0);
+    poseActive = true;
 }
 
 void RobotController::setLogicalOffset(int leg, int joint, float offset) {
