@@ -59,6 +59,7 @@ void WebManager::setupRoutes() {
     server.on("/rc", HTTP_GET, [this]() { handleRC(); });
     server.on("/gait", HTTP_GET, [this]() { handleGait(); });
     server.on("/gait_type", HTTP_GET, [this]() { handleGaitType(); });
+    server.on("/pose", HTTP_GET, [this]() { handlePose(); });
     server.on("/pid", HTTP_GET, [this]() { handlePID(); });
     server.on("/deadband", HTTP_GET, [this]() { handleDeadband(); });
     server.on("/calibrate", HTTP_GET, [this]() { handleCalibrate(); });
@@ -163,6 +164,21 @@ void WebManager::handleGaitType() {
             server.send(200, "text/plain", "Gait Type Set");
             return;
         }
+    }
+    server.send(400, "text/plain", "Bad Args");
+}
+
+void WebManager::handlePose() {
+    // Named static poses: idle, sit, power_down, power_up.
+    if (server.hasArg("name")) {
+        String name = server.arg("name");
+        if (name == "idle")            robot.setPose(RobotController::PoseId::IDLE);
+        else if (name == "sit")        robot.setPose(RobotController::PoseId::SIT);
+        else if (name == "power_down") robot.setPose(RobotController::PoseId::POWER_DOWN);
+        else if (name == "power_up")   robot.setPose(RobotController::PoseId::POWER_UP);
+        else { server.send(400, "text/plain", "Unknown pose"); return; }
+        server.send(200, "text/plain", "OK");
+        return;
     }
     server.send(400, "text/plain", "Bad Args");
 }

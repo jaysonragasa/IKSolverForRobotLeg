@@ -67,6 +67,7 @@ Bound in `setupRoutes()`; each is a lambda that calls the matching handler.
 | `/rc` | `handleRC` | `t,y,p,r,s` | `setRC` — live joystick vector |
 | `/gait` | `handleGait` | `cmd` | Maps a named command to a fixed `setRC` vector |
 | `/gait_type` | `handleGaitType` | `type` (0–3) | `setGaitType((GaitType)type)` |
+| `/pose` | `handlePose` | `name` | Named static pose: `idle`, `sit`, `power_up`, `power_down` → `setPose(...)` |
 | `/pid` | `handlePID` | `p,i,d` | `setPID` |
 | `/deadband` | `handleDeadband` | `v` | `setIMUDeadband` |
 | `/calibrate` | `handleCalibrate` | — | `calibrateIMU` |

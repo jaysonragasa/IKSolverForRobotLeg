@@ -110,6 +110,50 @@ namespace Config {
     constexpr float DEFAULT_IK_Z = 50.0f;
 
     /**
+     * @struct FootTarget
+     * @brief A single leg's foot target in leg-local mm (see Kinematics for axes).
+     */
+    struct FootTarget { float x, y, z; };
+
+    /**
+     * @struct BodyPose
+     * @brief A full static stance: one foot target per leg, indexed 0=FL,1=FR,2=HL,3=HR.
+     */
+    struct BodyPose { FootTarget legs[4]; };
+
+    // --- Named Static Poses ---
+    // Foot targets in mm. Convention: -X forward, -Y toward ground (more negative = taller
+    // stance), -Z left. Y closer to 0 folds the leg / lowers the body. Tune on hardware.
+
+    // IDLE / POWER UP: normal standing stance (all legs at the default pose).
+    constexpr BodyPose POSE_IDLE = {{
+        {DEFAULT_IK_X, DEFAULT_IK_Y, DEFAULT_IK_Z}, // FL
+        {DEFAULT_IK_X, DEFAULT_IK_Y, DEFAULT_IK_Z}, // FR
+        {DEFAULT_IK_X, DEFAULT_IK_Y, DEFAULT_IK_Z}, // HL
+        {DEFAULT_IK_X, DEFAULT_IK_Y, DEFAULT_IK_Z}  // HR
+    }};
+
+    // SIT: front legs stay standing, hind legs fold under the body (rear drops).
+    constexpr BodyPose POSE_SIT = {{
+        {DEFAULT_IK_X, DEFAULT_IK_Y, DEFAULT_IK_Z}, // FL - stand
+        {DEFAULT_IK_X, DEFAULT_IK_Y, DEFAULT_IK_Z}, // FR - stand
+        {-25.0f, -55.0f, DEFAULT_IK_Z},             // HL - folded forward/under
+        {-25.0f, -55.0f, DEFAULT_IK_Z}              // HR - folded forward/under
+    }};
+
+    // POWER DOWN: fold all legs and lower the body toward the ground (compact crouch).
+    // Torque stays on to hold the fold; it does not go limp.
+    constexpr BodyPose POSE_FOLD = {{
+        {0.0f, -48.0f, 40.0f}, // FL
+        {0.0f, -48.0f, 40.0f}, // FR
+        {0.0f, -48.0f, 40.0f}, // HL
+        {0.0f, -48.0f, 40.0f}  // HR
+    }};
+
+    // How fast static poses transition (per-tick lerp factor, 0..1). Lower = slower/smoother.
+    constexpr float POSE_LERP = 0.08f;
+
+    /**
      * @struct GaitParams
      * @brief Per-gait stride shaping used by GaitController::update().
      */

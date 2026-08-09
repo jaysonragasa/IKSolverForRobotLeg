@@ -98,6 +98,22 @@ pin (via `Config::LEGS`) and an NVS key suffix (`_c`/`_f`/`_t`). Joint index: 0=
 
 ---
 
+## 4b. Static poses (`setPose` / pose-hold)
+
+Separate from the single-target IK pose, `RobotController` supports **named per-leg static
+poses** (`PoseId::IDLE`, `SIT`, `POWER_DOWN`, `POWER_UP`) defined in `Config` as `BodyPose`
+(one `FootTarget` per leg). This is what expresses stances the uniform IK pose can't, e.g.
+SIT (hind legs folded, front standing) or POWER_DOWN (all legs folded/crouched).
+
+- `setPose(id)` selects the target `BodyPose`, seeds `poseCurrent[]` from the current pose on
+  first entry (so the move starts smoothly), zeroes the RC vector, and sets `poseActive`.
+- While `poseActive`, `update()` **bypasses the gait engine**: it lerps `poseCurrent[]` toward
+  `poseTarget[]` by `Config::POSE_LERP` each tick, solves IK per leg, and commands the servos.
+- `setRC(...)` with any non-zero input clears `poseActive`, handing control back to the gait
+  engine — so driving the joystick or a movement button automatically exits the pose.
+- POWER_UP and IDLE both map to `POSE_IDLE`. POWER_DOWN holds a folded pose with **torque on**
+  (it does not go limp). All pose targets are tunable in `Config`.
+
 ## 5. `updateHardware()` — static posing bypass
 
 Solves IK once for `(tX, tY, tZ)` and commands all four legs directly, bypassing the gait

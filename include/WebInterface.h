@@ -84,6 +84,14 @@ const char index_html[] PROGMEM = R"rawliteral(
             <button onclick="setGaitType(3)" id="btnGait3" class="btn-gait-type bg-gray-700 text-gray-400 hover:text-white px-3 py-1 text-[10px] font-bold rounded transition-colors">BOUND</button>
         </div>
 
+        <!-- Static Poses -->
+        <div class="flex space-x-1 mb-2 bg-gray-800 p-1 rounded-lg border border-gray-700">
+            <button onclick="setPose('idle')" class="btn-gait-type bg-gray-700 text-gray-300 hover:text-white px-3 py-1 text-[10px] font-bold rounded transition-colors">IDLE</button>
+            <button onclick="setPose('sit')" class="btn-gait-type bg-gray-700 text-gray-300 hover:text-white px-3 py-1 text-[10px] font-bold rounded transition-colors">SIT</button>
+            <button onclick="setPose('power_up')" class="btn-gait-type bg-emerald-700 text-emerald-100 hover:text-white px-3 py-1 text-[10px] font-bold rounded transition-colors">POWER UP</button>
+            <button onclick="setPose('power_down')" class="btn-gait-type bg-amber-800 text-amber-100 hover:text-white px-3 py-1 text-[10px] font-bold rounded transition-colors">POWER DOWN</button>
+        </div>
+
         <div class="grid grid-cols-3 gap-2 mb-4">
             <button onclick="setGait('rotate_left')" class="btn-gait">ROT L</button>
             <button onclick="setGait('forward')" class="btn-gait">FWD</button>
@@ -394,6 +402,14 @@ const char index_html[] PROGMEM = R"rawliteral(
                 isGaitActive = true;
             }
             fetch(`/gait?cmd=${cmd}`);
+        }
+
+        function setPose(name) {
+            // Entering a static pose stops locomotion; the robot holds the pose until
+            // the next movement command. Mirror that in the UI state.
+            isGaitActive = false;
+            rcState = { t: 0, y: 0, p: 0, r: 0, s: 0 };
+            fetch(`/pose?name=${name}`);
         }
 
         function setGaitType(type) {

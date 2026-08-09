@@ -1,6 +1,7 @@
 #pragma once
 #include <Arduino.h>
 #include <Wire.h>
+#include "Config.h"
 #include "ServoController.h"
 #include "DisplayManager.h"
 #include "GaitController.h"
@@ -66,6 +67,19 @@ public:
     void setGaitType(GaitType type);
 
     /**
+     * @brief Named static poses selectable from the Web UI.
+     */
+    enum class PoseId { IDLE, SIT, POWER_DOWN, POWER_UP };
+
+    /**
+     * @brief Enters a static pose. The robot smoothly interpolates each leg to the
+     * pose's per-leg foot targets and holds it, suspending gait/RC motion until the
+     * next movement command. POWER_UP and IDLE both return to the idle standing stance.
+     * @param pose The pose to enter.
+     */
+    void setPose(PoseId pose);
+
+    /**
      * @brief Sets and saves a mechanical zero-point calibration for a specific joint.
      * @param leg The leg index (0-3).
      * @param joint The joint index (0=Coxa, 1=Femur, 2=Tibia).
@@ -110,6 +124,12 @@ private:
     // Current global IK state
     float tX, tY, tZ;
     float oC, oF, oT;
+
+    // Static pose state. When poseActive is true, update() drives the legs toward
+    // poseTarget[] (smoothly, via poseCurrent[]) and bypasses the gait engine.
+    bool poseActive = false;
+    Config::FootTarget poseTarget[4];
+    Config::FootTarget poseCurrent[4];
 
     // Cached angles for display
     LegAngles currentAngles[4];
