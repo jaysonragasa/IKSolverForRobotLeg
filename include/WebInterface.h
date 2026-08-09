@@ -300,6 +300,10 @@ const char index_html[] PROGMEM = R"rawliteral(
                         document.getElementById('valDB').innerHTML = data.db + '&deg;';
                     }
                 }
+
+                // Re-render the 3D sim to match the loaded pose, but do NOT push back
+                // to hardware (sendToHw=false) so we don't echo the saved pose as a new command.
+                updateSimulation(false);
             })
             .catch(e => console.log('Error fetching state:', e));
 
@@ -382,12 +386,10 @@ const char index_html[] PROGMEM = R"rawliteral(
 
         function setGait(cmd) {
             if (cmd === 'stop') {
+                // STOP only halts locomotion (zeroes the RC vector). It must NOT touch the
+                // IK pose sliders — doing so would overwrite the saved standing pose.
                 isGaitActive = false;
                 rcState = { t: 0, y: 0, p: 0, r: 0, s: 0 };
-                document.getElementById('sliderX').value = 0;
-                document.getElementById('sliderY').value = -100;
-                document.getElementById('sliderZ').value = 28;
-                updateSimulation(); 
             } else {
                 isGaitActive = true;
             }
@@ -570,7 +572,10 @@ const char index_html[] PROGMEM = R"rawliteral(
             }, 50); 
         }
 
-        function updateSimulation() {
+        // sendToHw defaults to true so dragging a slider pushes to the robot.
+        // Pass false for programmatic updates (initial load / syncing from /state)
+        // so we don't overwrite the saved NVS pose with stale slider defaults.
+        function updateSimulation(sendToHw = true) {
             const tx = parseFloat(document.getElementById('sliderX').value);
             const ty = parseFloat(document.getElementById('sliderY').value);
             const tz = parseFloat(document.getElementById('sliderZ').value);
@@ -586,12 +591,13 @@ const char index_html[] PROGMEM = R"rawliteral(
             femurGroup.rotation.z = ik.rad.f; 
             tibiaGroup.rotation.z = -ik.rad.t; 
 
-            sendToESP32(tx, ty, tz);
+            if (sendToHw) sendToESP32(tx, ty, tz);
         }
 
-        document.getElementById('sliderX').addEventListener('input', updateSimulation);
-        document.getElementById('sliderY').addEventListener('input', updateSimulation);
-        document.getElementById('sliderZ').addEventListener('input', updateSimulation);
+        // User-driven slider drags: push to hardware.
+        document.getElementById('sliderX').addEventListener('input', () => updateSimulation(true));
+        document.getElementById('sliderY').addEventListener('input', () => updateSimulation(true));
+        document.getElementById('sliderZ').addEventListener('input', () => updateSimulation(true));
 
         function updatePID() {
             const p = parseFloat(document.getElementById('sliderKp').value);
@@ -621,7 +627,7 @@ const char index_html[] PROGMEM = R"rawliteral(
             initJoystick('joyLeft', true);
             initJoystick('joyRight', false);
             syncToggles(); // set initial state
-            updateSimulation();
+            updateSimulation(false); // render only; don't overwrite saved pose on load
             function animate() {
                 requestAnimationFrame(animate);
                 controls.update();
