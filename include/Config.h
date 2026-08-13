@@ -153,6 +153,18 @@ namespace Config {
     // How fast static poses transition (per-tick lerp factor, 0..1). Lower = slower/smoother.
     constexpr float POSE_LERP = 0.08f;
 
+    // --- Manual Pose Sensitivity ---
+    // Maximum body lean (mm) at full pitch/roll stick deflection. The full range is only
+    // reached near the stick extremes; the response is shaped by MANUAL_EXPO below.
+    constexpr float MANUAL_PITCH_RANGE = 35.0f;
+    constexpr float MANUAL_ROLL_RANGE  = 35.0f;
+
+    // Expo (response curve) for the pitch/roll sticks, 0..1.
+    //   0.0 = linear (twitchy near center; a little stick = a lot of tilt)
+    //   1.0 = fully cubic (very soft near center, sharp only at the extremes)
+    // Blended as: out = (1-e)*x + e*x^3, preserving the -1..1 range.
+    constexpr float MANUAL_EXPO = 0.65f;
+
     /**
      * @struct GaitParams
      * @brief Per-gait stride shaping used by GaitController::update().
@@ -178,16 +190,15 @@ namespace Config {
     constexpr float GAIT_SPEED_GAMMA = 0.55f;
 
     // --- Gait Tuning ---
-    // Indexed by GaitType (WALK=0, TROT=1, PACE=2, BOUND=3). Tune the feel of each
+    // Indexed by GaitType (WALK=0, TROT=1, BOUND=2). Tune the feel of each
     // gait here without touching the physics engine.
     //
     // TROT is tuned as a Boston Dynamics "Spot"-style marching trot: tall, crisp foot
     // lift that holds high through mid-swing, with a shorter, more deliberate stride.
-    constexpr GaitParams GAITS[4] = {
+    constexpr GaitParams GAITS[3] = {
         // swingRatio, stepHeight, stepLength, liftShape
         {0.25f, 15.0f, 80.0f, 1.00f}, // WALK  - creep, one leg airborne, gentle arc
         {0.50f, 15.0f, 60.0f, 0.55f}, // TROT  - marching trot (Spot-style)
-        {0.50f, 15.0f, 80.0f, 1.00f}, // PACE  - lateral pairs, gentle arc
         {0.50f, 15.0f, 80.0f, 1.00f}  // BOUND - front/back pairs, gentle arc
     };
 

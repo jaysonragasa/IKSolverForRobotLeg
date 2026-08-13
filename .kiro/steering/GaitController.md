@@ -121,11 +121,12 @@ into a body tilt):
 `Config::GAITS[(int)currentGaitType]` — **not** hard-coded in the switch. The switch only
 sets each leg's phase offset. Tune the feel of a gait in `Config.h`, not here.
 
+`GaitType` indices: WALK=0, TROT=1, BOUND=2. (PACE was removed.)
+
 | Gait | swingRatio | stepHeight | stepLength | liftShape | Phase offsets (leg → +phase) |
 |------|-----------|-----------|-----------|-----------|------------------------------|
 | WALK | 0.25 (one leg airborne, most stable) | 15 mm | 80 mm | 1.00 | FL 0.00, HR 0.25, FR 0.50, HL 0.75 |
-| TROT | 0.50 (diagonal pairs) | **35 mm** | **55 mm** | **0.55** | FR & HL +0.50 |
-| PACE | 0.50 (lateral pairs) | 15 mm | 80 mm | 1.00 | FR & HR +0.50 (right side vs left) |
+| TROT | 0.50 (diagonal pairs) | 15 mm | **60 mm** | **0.55** | FR & HL +0.50 |
 | BOUND | 0.50 (front/back pairs) | 15 mm | 80 mm | 1.00 | HL & HR +0.50 (hind vs front) |
 
 TROT is tuned as a Boston Dynamics "Spot"-style **marching trot**: a tall, crisp foot lift

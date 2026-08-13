@@ -80,8 +80,7 @@ const char index_html[] PROGMEM = R"rawliteral(
         <div class="flex space-x-1 mb-2 bg-gray-800 p-1 rounded-lg border border-gray-700">
             <button onclick="setGaitType(0)" id="btnGait0" class="btn-gait-type bg-gray-700 text-gray-400 hover:text-white px-3 py-1 text-[10px] font-bold rounded transition-colors">WALK</button>
             <button onclick="setGaitType(1)" id="btnGait1" class="btn-gait-type bg-blue-600 text-white px-3 py-1 text-[10px] font-bold rounded transition-colors shadow-[0_0_8px_rgba(37,99,235,0.6)]">TROT</button>
-            <button onclick="setGaitType(2)" id="btnGait2" class="btn-gait-type bg-gray-700 text-gray-400 hover:text-white px-3 py-1 text-[10px] font-bold rounded transition-colors">PACE</button>
-            <button onclick="setGaitType(3)" id="btnGait3" class="btn-gait-type bg-gray-700 text-gray-400 hover:text-white px-3 py-1 text-[10px] font-bold rounded transition-colors">BOUND</button>
+            <button onclick="setGaitType(2)" id="btnGait2" class="btn-gait-type bg-gray-700 text-gray-400 hover:text-white px-3 py-1 text-[10px] font-bold rounded transition-colors">BOUND</button>
         </div>
 
         <!-- Static Poses -->
@@ -414,8 +413,9 @@ const char index_html[] PROGMEM = R"rawliteral(
 
         function setGaitType(type) {
             fetch(`/gait_type?type=${type}`);
-            for (let i = 0; i < 4; i++) {
+            for (let i = 0; i < 3; i++) {
                 let btn = document.getElementById('btnGait' + i);
+                if (!btn) continue;
                 if (i === type) {
                     btn.className = "btn-gait-type bg-blue-600 text-white px-3 py-1 text-[10px] font-bold rounded transition-colors shadow-[0_0_8px_rgba(37,99,235,0.6)]";
                 } else {

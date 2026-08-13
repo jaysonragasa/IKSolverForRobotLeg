@@ -159,7 +159,7 @@ void WebManager::handleGait() {
 void WebManager::handleGaitType() {
     if (server.hasArg("type")) {
         int t = server.arg("type").toInt();
-        if (t >= 0 && t <= 3) {
+        if (t >= 0 && t <= 2) {
             robot.setGaitType((GaitType)t);
             server.send(200, "text/plain", "Gait Type Set");
             return;

@@ -5,7 +5,6 @@
 enum class GaitType {
     WALK,   // Creep walk, 1 leg at a time (very stable, slow)
     TROT,   // Diagonal pairs (fast, wobbly)
-    PACE,   // Lateral pairs (left legs, then right legs)
     BOUND   // Front pair, then back pair (like a galloping horse)
 };
 

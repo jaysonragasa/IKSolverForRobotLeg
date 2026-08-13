@@ -165,8 +165,12 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
         float z = baseZ;
 
         // --- PITCH & ROLL (Manual + Auto-Balance Blending) ---
-        float manualPitchOffset = s_pitch * 40.0f;  // Pitch max 40mm
-        float manualRollOffset  = -s_roll * 40.0f;  // Negated: RC roll stick was reversed
+        // Apply an expo curve so small stick movements give fine control near center,
+        // reaching full lean only near the extremes. Sensitivity/expo tunable in Config.
+        float expoPitch = (1.0f - Config::MANUAL_EXPO) * s_pitch + Config::MANUAL_EXPO * (s_pitch * s_pitch * s_pitch);
+        float expoRoll  = (1.0f - Config::MANUAL_EXPO) * s_roll  + Config::MANUAL_EXPO * (s_roll  * s_roll  * s_roll);
+        float manualPitchOffset = expoPitch * Config::MANUAL_PITCH_RANGE;
+        float manualRollOffset  = -expoRoll * Config::MANUAL_ROLL_RANGE; // Negated: roll stick was reversed
 
         float pitchOffset = manualPitchOffset;
         float rollOffset  = manualRollOffset;
@@ -241,10 +245,6 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
                 // Marching trot (Boston Dynamics "Spot" style): diagonal pairs.
                 if (i == 1 || i == 2) legPhase += 0.5f;
                 break;
-            case GaitType::PACE:
-                // Lateral pairs: right legs out of phase with left.
-                if (i == 1 || i == 3) legPhase += 0.5f;
-                break;
             case GaitType::BOUND:
                 // Front/back pairs: hind legs out of phase with front.
                 if (i == 2 || i == 3) legPhase += 0.5f;
@@ -305,11 +305,11 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
 
             // Cheetah Centerline Tracking (Cat Walk)
             float catWalkZ = 0;
-            // if (legPhase < swingRatio) {
-            //     catWalkZ = sin(swingProgress * PI) * 20.0f; // swing out 15mm
-            // } else {
-            //     catWalkZ = -sin(stanceProgress * PI) * 20.0f; // track in 20mm
-            // }
+            if (legPhase < swingRatio) {
+                catWalkZ = sin(swingProgress * PI) * 20.0f; // swing out 15mm
+            } else {
+                catWalkZ = -sin(stanceProgress * PI) * 20.0f; // track in 20mm
+            }
             
             // Mirror the Z tracking so legs move symmetrically relative to the chassis
             float sideMult = (i % 2 == 0) ? 1.0f : -1.0f; 
