@@ -105,9 +105,9 @@ namespace Config {
     // The resting foot target used on first boot (before any NVS-saved pose exists) and
     // as the fallback when NVS is empty. See Kinematics for the coordinate convention:
     // -X forward, -Y toward ground, -Z left.
-    constexpr float DEFAULT_IK_X = 10.0f;
-    constexpr float DEFAULT_IK_Y = -100.0f;
-    constexpr float DEFAULT_IK_Z = 50.0f;
+    constexpr float DEFAULT_IK_X = 20.0f;
+    constexpr float DEFAULT_IK_Y = -110.0f;
+    constexpr float DEFAULT_IK_Z = 30.0f;
 
     /**
      * @struct FootTarget
@@ -163,7 +163,31 @@ namespace Config {
     //   0.0 = linear (twitchy near center; a little stick = a lot of tilt)
     //   1.0 = fully cubic (very soft near center, sharp only at the extremes)
     // Blended as: out = (1-e)*x + e*x^3, preserving the -1..1 range.
-    constexpr float MANUAL_EXPO = 0.65f;
+    constexpr float MANUAL_EXPO = 0.25f;
+
+    // --- Macro Button Command Speeds ---
+    // Magnitude sent by the ROT-L/R and STR-L/R web buttons (0..1). The original was
+    // full-scale (1.0); these are dialed to ~50% for finer, calmer control.
+    constexpr float ROT_CMD_SPEED    = 0.5f;
+    constexpr float STRAFE_CMD_SPEED = 0.5f;
+
+    // --- Strafe (Lateral Crab-Walk) Tuning ---
+    // Strafing is a distinct lateral gait: the swing foot lifts and shifts INWARD toward
+    // the body centerline, plants, then pushes OUTWARD during stance to translate the
+    // body sideways. It runs faster than the forward gait to stay balanced.
+    constexpr float STRAFE_INWARD   = 100.0f; // lateral inward shift during swing (mm)
+    constexpr float STRAFE_PUSH     = 35.0f; // lateral push during stance (mm) -> body slide
+    constexpr float STRAFE_CADENCE  = 2.2f;  // multiplier on step cadence while strafing (faster)
+    // Direction sign for lateral motion. Flip to -1 if strafe goes the wrong way on hardware.
+    constexpr float STRAFE_DIR_SIGN = -1.0f;
+
+    // --- Cat-Walk Posture ---
+    // Raises the hindquarters relative to the front for a "cat walk" stance, while the
+    // legs stay straight and the robot still tracks in a straight line. This is a body
+    // posture (extends the hind legs downward by this many mm), NOT a lateral motion.
+    // Applied symmetrically to both hind legs so it does not induce any curve/yaw.
+    // 0.0 = level body. Positive = rear raised. Tune on hardware.
+    constexpr float REAR_RAISE = 0.0f;
 
     /**
      * @struct GaitParams

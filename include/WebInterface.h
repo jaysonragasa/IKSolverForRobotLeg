@@ -25,13 +25,13 @@ const char index_html[] PROGMEM = R"rawliteral(
         
         input[type=range] { accent-color: #3b82f6; width: 100%; }
         
-        .btn-gait { background: rgba(55, 65, 81, 0.9); border: 1px solid #4b5563; border-radius: 0.5rem; color: #d1d5db; font-size: 11px; font-weight: bold; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 6px rgba(0,0,0,0.3); transition: all 0.1s; }
+        .btn-gait { background: rgba(55, 65, 81, 0.9); border: 1px solid #4b5563; border-radius: 0.5rem; color: #d1d5db; font-size: 14px; font-weight: bold; width: 62px; height: 62px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 6px rgba(0,0,0,0.3); transition: all 0.1s; }
         .btn-gait:active { transform: scale(0.95); background: #3b82f6; color: white; border-color: #60a5fa; }
         
         .modal-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 50; display: none; align-items: center; justify-content: center; pointer-events: auto; }
         .modal { background: #1f2937; width: 90%; max-width: 800px; max-height: 85vh; overflow-y: auto; border-radius: 1.5rem; padding: 1.5rem; border: 1px solid #374151; box-shadow: 0 25px 50px -12px rgba(0,0,0,1); }
         
-        .toggle-btn { background: #374151; color: #9ca3af; border: 1px solid #4b5563; padding: 0.5rem 1rem; border-radius: 0.5rem; font-weight: bold; font-size: 0.75rem; transition: all 0.2s; }
+        .toggle-btn { background: #374151; color: #9ca3af; border: 1px solid #4b5563; padding: 0.5rem 1rem; border-radius: 0.5rem; font-weight: bold; font-size: 0.9rem; transition: all 0.2s; }
         .toggle-btn.active { background: #3b82f6; color: white; border-color: #60a5fa; box-shadow: 0 0 15px rgba(59,130,246,0.5); }
 
         /* Custom Scrollbar */
@@ -51,26 +51,26 @@ const char index_html[] PROGMEM = R"rawliteral(
             <h1 class="text-sm font-bold text-blue-400">ESP32 Dog Leg</h1>
             <div class="flex items-center space-x-1 mt-0.5">
                 <span id="connDot" class="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)]"></span>
-                <span id="connText" class="text-[9px] text-gray-400 uppercase tracking-wider">Disconnected</span>
+                <span id="connText" class="text-[12px] text-gray-400 uppercase tracking-wider">Disconnected</span>
             </div>
         </div>
     </div>
 
     <!-- Top Right Actions -->
     <div class="ui-layer top-4 right-4 flex space-x-2">
-        <button onclick="openModal('setup')" class="panel px-4 py-3 text-xs font-bold text-gray-300 hover:text-white transition active:scale-95">⚙️ Setup</button>
-        <button onclick="openModal('tune')" class="panel px-4 py-3 text-xs font-bold text-gray-300 hover:text-white transition active:scale-95">🎛️ Tuning</button>
+        <button onclick="openModal('setup')" class="panel px-4 py-3 text-sm font-bold text-gray-300 hover:text-white transition active:scale-95">⚙️ Setup</button>
+        <button onclick="openModal('tune')" class="panel px-4 py-3 text-sm font-bold text-gray-300 hover:text-white transition active:scale-95">🎛️ Tuning</button>
     </div>
 
     <!-- Bottom Left: Joystick -->
     <div class="ui-layer bottom-6 left-6 flex flex-col items-center">
-        <span class="text-[10px] text-gray-400 mb-2 font-bold tracking-wider drop-shadow-md">THROTTLE / YAW</span>
+        <span class="text-[13px] text-gray-400 mb-2 font-bold tracking-wider drop-shadow-md">THROTTLE / YAW</span>
         <canvas id="joyLeft" width="250" height="250" class="panel rounded-full touch-none"></canvas>
     </div>
 
     <!-- Bottom Right: Joystick -->
     <div class="ui-layer bottom-6 right-6 flex flex-col items-center">
-        <span class="text-[10px] text-gray-400 mb-2 font-bold tracking-wider drop-shadow-md">PITCH / ROLL</span>
+        <span class="text-[13px] text-gray-400 mb-2 font-bold tracking-wider drop-shadow-md">PITCH / ROLL</span>
         <canvas id="joyRight" width="250" height="250" class="panel rounded-full touch-none"></canvas>
     </div>
 
@@ -78,17 +78,17 @@ const char index_html[] PROGMEM = R"rawliteral(
     <div class="ui-layer bottom-6 left-1/2 transform -translate-x-1/2 flex flex-col items-center">
         <!-- Gait Selection -->
         <div class="flex space-x-1 mb-2 bg-gray-800 p-1 rounded-lg border border-gray-700">
-            <button onclick="setGaitType(0)" id="btnGait0" class="btn-gait-type bg-gray-700 text-gray-400 hover:text-white px-3 py-1 text-[10px] font-bold rounded transition-colors">WALK</button>
-            <button onclick="setGaitType(1)" id="btnGait1" class="btn-gait-type bg-blue-600 text-white px-3 py-1 text-[10px] font-bold rounded transition-colors shadow-[0_0_8px_rgba(37,99,235,0.6)]">TROT</button>
-            <button onclick="setGaitType(2)" id="btnGait2" class="btn-gait-type bg-gray-700 text-gray-400 hover:text-white px-3 py-1 text-[10px] font-bold rounded transition-colors">BOUND</button>
+            <button onclick="setGaitType(0)" id="btnGait0" class="btn-gait-type bg-gray-700 text-gray-400 hover:text-white px-3 py-1 text-[13px] font-bold rounded transition-colors">WALK</button>
+            <button onclick="setGaitType(1)" id="btnGait1" class="btn-gait-type bg-blue-600 text-white px-3 py-1 text-[13px] font-bold rounded transition-colors shadow-[0_0_8px_rgba(37,99,235,0.6)]">TROT</button>
+            <button onclick="setGaitType(2)" id="btnGait2" class="btn-gait-type bg-gray-700 text-gray-400 hover:text-white px-3 py-1 text-[13px] font-bold rounded transition-colors">BOUND</button>
         </div>
 
         <!-- Static Poses -->
         <div class="flex space-x-1 mb-2 bg-gray-800 p-1 rounded-lg border border-gray-700">
-            <button onclick="setPose('idle')" class="btn-gait-type bg-gray-700 text-gray-300 hover:text-white px-3 py-1 text-[10px] font-bold rounded transition-colors">IDLE</button>
-            <button onclick="setPose('sit')" class="btn-gait-type bg-gray-700 text-gray-300 hover:text-white px-3 py-1 text-[10px] font-bold rounded transition-colors">SIT</button>
-            <button onclick="setPose('power_up')" class="btn-gait-type bg-emerald-700 text-emerald-100 hover:text-white px-3 py-1 text-[10px] font-bold rounded transition-colors">POWER UP</button>
-            <button onclick="setPose('power_down')" class="btn-gait-type bg-amber-800 text-amber-100 hover:text-white px-3 py-1 text-[10px] font-bold rounded transition-colors">POWER DOWN</button>
+            <button onclick="setPose('idle')" class="btn-gait-type bg-gray-700 text-gray-300 hover:text-white px-3 py-1 text-[13px] font-bold rounded transition-colors">IDLE</button>
+            <button onclick="setPose('sit')" class="btn-gait-type bg-gray-700 text-gray-300 hover:text-white px-3 py-1 text-[13px] font-bold rounded transition-colors">SIT</button>
+            <button onclick="setPose('power_up')" class="btn-gait-type bg-emerald-700 text-emerald-100 hover:text-white px-3 py-1 text-[13px] font-bold rounded transition-colors">POWER UP</button>
+            <button onclick="setPose('power_down')" class="btn-gait-type bg-amber-800 text-amber-100 hover:text-white px-3 py-1 text-[13px] font-bold rounded transition-colors">POWER DOWN</button>
         </div>
 
         <div class="grid grid-cols-3 gap-2 mb-4">
@@ -123,17 +123,17 @@ const char index_html[] PROGMEM = R"rawliteral(
             <div class="space-y-6">
                 <!-- Target Pose IK -->
                 <div class="bg-gray-800 p-4 rounded-xl border border-gray-700">
-                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Target Pose (IK)</h3>
+                    <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3">Target Pose (IK)</h3>
                     <div class="space-y-3">
-                        <div><div class="flex justify-between text-xs mb-1"><label>X (Forward)</label><span id="valX">0 mm</span></div><input type="range" id="sliderX" min="-60" max="60" value="0"></div>
-                        <div><div class="flex justify-between text-xs mb-1"><label>Y (Vertical)</label><span id="valY">-100 mm</span></div><input type="range" id="sliderY" min="-120" max="-30" value="-100"></div>
-                        <div><div class="flex justify-between text-xs mb-1"><label>Z (Lateral)</label><span id="valZ">28 mm</span></div><input type="range" id="sliderZ" min="-20" max="60" value="28"></div>
+                        <div><div class="flex justify-between text-sm mb-1"><label>X (Forward)</label><span id="valX">0 mm</span></div><input type="range" id="sliderX" min="-60" max="60" value="0"></div>
+                        <div><div class="flex justify-between text-sm mb-1"><label>Y (Vertical)</label><span id="valY">-100 mm</span></div><input type="range" id="sliderY" min="-120" max="-30" value="-100"></div>
+                        <div><div class="flex justify-between text-sm mb-1"><label>Z (Lateral)</label><span id="valZ">28 mm</span></div><input type="range" id="sliderZ" min="-20" max="60" value="28"></div>
                     </div>
                 </div>
 
                 <!-- Servo Offsets -->
                 <div class="bg-gray-800 p-4 rounded-xl border border-gray-700">
-                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Servo Offsets (Ch 0-15)</h3>
+                    <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3">Servo Offsets (Ch 0-15)</h3>
                     <div id="servo-grid">
                         <!-- JS injected -->
                     </div>
@@ -152,21 +152,21 @@ const char index_html[] PROGMEM = R"rawliteral(
                 <!-- PID Toggles & Sliders -->
                 <div class="bg-gray-800 p-4 rounded-xl border border-gray-700">
                     <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider">Advanced PID</h3>
+                        <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider">Advanced PID</h3>
                         <button id="btnPID" onclick="togglePID()" class="toggle-btn">PID: OFF</button>
                     </div>
                     
                     <div class="space-y-4">
-                        <div><div class="flex justify-between text-xs mb-1"><label>Kp (Stiffness)</label><span id="valKp">1.00</span></div><input type="range" id="sliderKp" class="pid-slider" min="0" max="5" step="0.1" value="1.0"></div>
-                        <div><div class="flex justify-between text-xs mb-1"><label>Ki (Sag Correction)</label><span id="valKi">0.00</span></div><input type="range" id="sliderKi" class="pid-slider" min="0" max="2" step="0.05" value="0.0"></div>
-                        <div><div class="flex justify-between text-xs mb-1"><label>Kd (Dampening)</label><span id="valKd">0.00</span></div><input type="range" id="sliderKd" class="pid-slider" min="0" max="2" step="0.05" value="0.0"></div>
+                        <div><div class="flex justify-between text-sm mb-1"><label>Kp (Stiffness)</label><span id="valKp">1.00</span></div><input type="range" id="sliderKp" class="pid-slider" min="0" max="5" step="0.1" value="1.0"></div>
+                        <div><div class="flex justify-between text-sm mb-1"><label>Ki (Sag Correction)</label><span id="valKi">0.00</span></div><input type="range" id="sliderKi" class="pid-slider" min="0" max="2" step="0.05" value="0.0"></div>
+                        <div><div class="flex justify-between text-sm mb-1"><label>Kd (Dampening)</label><span id="valKd">0.00</span></div><input type="range" id="sliderKd" class="pid-slider" min="0" max="2" step="0.05" value="0.0"></div>
                     </div>
                 </div>
 
                 <!-- Deadband Slider -->
                 <div class="bg-gray-800 p-4 rounded-xl border border-gray-700">
-                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">IMU Deadband</h3>
-                    <div><div class="flex justify-between text-xs mb-1"><label>Threshold (deg)</label><span id="valDB">0.0&deg;</span></div><input type="range" id="sliderDB" min="0" max="10" step="0.5" value="0.0"></div>
+                    <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">IMU Deadband</h3>
+                    <div><div class="flex justify-between text-sm mb-1"><label>Threshold (deg)</label><span id="valDB">0.0&deg;</span></div><input type="range" id="sliderDB" min="0" max="10" step="0.5" value="0.0"></div>
                 </div>
             </div>
         </div>
@@ -209,16 +209,16 @@ const char index_html[] PROGMEM = R"rawliteral(
         
         for (let g = 0; g < 4; g++) {
             html += `<div class="bg-gray-700/50 p-3 rounded-lg mb-3">`;
-            html += `<h4 class="text-[10px] font-bold text-gray-400 mb-2 tracking-wider">LEG ${g}</h4>`;
+            html += `<h4 class="text-[13px] font-bold text-gray-400 mb-2 tracking-wider">LEG ${g}</h4>`;
             html += `<div class="grid grid-cols-3 gap-3">`;
             for (let j = 0; j < 3; j++) {
                 html += `
                     <div class="flex flex-col items-center w-full">
-                        <div class="text-[10px] text-gray-400 font-bold mb-1">${jointNames[j]} <span id="valOff_${g}_${j}" class="text-blue-400 ml-1">0&deg;</span></div>
+                        <div class="text-[13px] text-gray-400 font-bold mb-1">${jointNames[j]} <span id="valOff_${g}_${j}" class="text-blue-400 ml-1">0&deg;</span></div>
                         <div class="flex items-center space-x-1 w-full">
-                            <button class="bg-gray-600 text-white rounded px-2 py-0.5 text-xs hover:bg-gray-500 transition-colors" onclick="stepOffset(${g}, ${j}, -1)">&lt;</button>
+                            <button class="bg-gray-600 text-white rounded px-2 py-0.5 text-sm hover:bg-gray-500 transition-colors" onclick="stepOffset(${g}, ${j}, -1)">&lt;</button>
                             <input type="range" id="sliderOff_${g}_${j}" class="off-slider w-full" data-leg="${g}" data-joint="${j}" min="-45" max="45" value="0">
-                            <button class="bg-gray-600 text-white rounded px-2 py-0.5 text-xs hover:bg-gray-500 transition-colors" onclick="stepOffset(${g}, ${j}, 1)">&gt;</button>
+                            <button class="bg-gray-600 text-white rounded px-2 py-0.5 text-sm hover:bg-gray-500 transition-colors" onclick="stepOffset(${g}, ${j}, 1)">&gt;</button>
                         </div>
                     </div>
                 `;
@@ -417,9 +417,9 @@ const char index_html[] PROGMEM = R"rawliteral(
                 let btn = document.getElementById('btnGait' + i);
                 if (!btn) continue;
                 if (i === type) {
-                    btn.className = "btn-gait-type bg-blue-600 text-white px-3 py-1 text-[10px] font-bold rounded transition-colors shadow-[0_0_8px_rgba(37,99,235,0.6)]";
+                    btn.className = "btn-gait-type bg-blue-600 text-white px-3 py-1 text-[13px] font-bold rounded transition-colors shadow-[0_0_8px_rgba(37,99,235,0.6)]";
                 } else {
-                    btn.className = "btn-gait-type bg-gray-700 text-gray-400 hover:text-white px-3 py-1 text-[10px] font-bold rounded transition-colors";
+                    btn.className = "btn-gait-type bg-gray-700 text-gray-400 hover:text-white px-3 py-1 text-[13px] font-bold rounded transition-colors";
                 }
             }
         }

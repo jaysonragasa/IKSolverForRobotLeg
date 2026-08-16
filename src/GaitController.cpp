@@ -126,6 +126,12 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
         // struggle at low throttle. Tune in Config.
         float shaped = pow(moveSpeed, Config::GAIT_SPEED_GAMMA); // 0..1, low-end boosted
         float cadenceHz = Config::GAIT_MIN_HZ + shaped * (Config::GAIT_MAX_HZ - Config::GAIT_MIN_HZ);
+        // Strafing steps faster than walking to keep the body balanced during the
+        // lateral crab-walk. Blend the boost in proportional to how much of the input
+        // is strafe vs forward/turn.
+        float strafeFrac = moveSpeed > 0.001f ? (fabs(s_strafe) / moveSpeed) : 0.0f;
+        if (strafeFrac > 1.0f) strafeFrac = 1.0f;
+        cadenceHz *= (1.0f + strafeFrac * (Config::STRAFE_CADENCE - 1.0f));
         gaitPhase += dt * cadenceHz;
         if (gaitPhase >= 1.0f) gaitPhase -= 1.0f;
     } else {
@@ -159,6 +165,12 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
     if (pidMultiplier > 1.0f) pidMultiplier = 1.0f;
     // pidMultiplier = 1;
     
+    // Diagnostic: capture the commanded femur angle per leg so we can confirm the
+    // firmware is sweeping BOTH sides equally (a symmetric gait must). If the log shows
+    // the left femurs (FL/HL) sweeping like the right but they don't move on hardware,
+    // the fault is the servo/linkage, not this code.
+    float dbgFemur[4] = {0, 0, 0, 0};
+
     for (int i = 0; i < 4; i++) {
         float x = baseX;
         float y = baseY;
@@ -243,7 +255,8 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
                 break;
             case GaitType::TROT:
                 // Marching trot (Boston Dynamics "Spot" style): diagonal pairs.
-                if (i == 1 || i == 2) legPhase += 0.5f;
+                if (i == 1 || i == 2) 
+					legPhase += 0.5f;
                 break;
             case GaitType::BOUND:
                 // Front/back pairs: hind legs out of phase with front.
@@ -263,6 +276,11 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
 
         // Roll: Left legs (0, 2) go up/down, Right legs (1, 3) do opposite
         y += (i % 2 == 0) ? rollOffset : -rollOffset;
+
+        // Cat-walk posture: raise the hindquarters by extending the hind legs downward.
+        // Applied symmetrically to both hind legs, so the body tilts nose-down but the
+        // robot still tracks straight (no lateral push, no yaw). Legs stay straight.
+        if (i >= 2) y -= Config::REAR_RAISE;
 
 
         // --- WALKING STRIDE (Only applies if moving) ---
@@ -290,50 +308,54 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
             if (i % 2 == 0) { dx -= s_yaw; } // Left legs
             else            { dx += s_yaw; } // Right legs
 
-            // Apply calculated vector dynamically based on stance/swing phase
+            // Forward / turn stride on X (unchanged).
             if (legPhase < swingRatio) {
-                // Swing phase: move from -1 to 1 smoothly
-                float move = -cos(swingProgress * PI); 
+                float move = -cos(swingProgress * PI); // -1 -> 1
                 x += move * dx * (stepLength / 2.0f);
-                z += move * dz * (stepLength / 2.0f);
             } else {
-                // Stance phase: move from 1 to -1 smoothly
-                float move = cos(stanceProgress * PI); 
+                float move = cos(stanceProgress * PI);  // 1 -> -1
                 x += move * dx * (stepLength / 2.0f);
-                z += move * dz * (stepLength / 2.0f);
             }
 
-            // Cheetah Centerline Tracking (Cat Walk)
-            float catWalkZ = 0;
-            if (legPhase < swingRatio) {
-                catWalkZ = sin(swingProgress * PI) * 20.0f; // swing out 15mm
-            } else {
-                catWalkZ = -sin(stanceProgress * PI) * 20.0f; // track in 20mm
-            }
-            
-            // Mirror the Z tracking so legs move symmetrically relative to the chassis
-            float sideMult = (i % 2 == 0) ? 1.0f : -1.0f; 
-            z += catWalkZ * sideMult;
-            
-            // Shoulder / Spine Flexion (Pogo Bounce)
-            // Completely disabled because at high speeds, this pushed the target Y
-            // deeply negative, extending the leg into the ground during swing,
-            // which caused negative clearance and propelled the robot backward.
-            // float flexY = (cos(legPhase * 2.0f * PI) - 1.0f) * 10.0f * moveSpeed; 
-            // y += flexY;
-        }
-
-        if (i == 0 && shouldDebug) {
-            Serial.printf("x:%.1f y:%.1f z:%.1f ", x, y, z);
+            // // --- Lateral crab-walk (strafe) on Z ---
+            // // Net sideways translation comes from the planted (stance) feet all pushing
+            // // in one consistent body-frame direction, which slides the body sideways.
+            // // The cat-like look you asked for is added on top: the lifted (swing) foot
+            // // tucks INWARD toward the body centerline, then plants and the leg pushes
+            // // out. Strafe also runs at a higher cadence (STRAFE_CADENCE) to stay balanced.
+            // if (fabs(dz) > 0.001f) {
+            //     float strafeCmd = dz * Config::STRAFE_DIR_SIGN;
+            //     // Outward Z direction for this leg (-Z is left): left legs out = -Z, right = +Z.
+            //     float outwardSign = (i % 2 == 0) ? -1.0f : 1.0f;
+            //     if (legPhase < swingRatio) {
+            //         // Swing: tuck the lifted foot inward toward the centerline...
+            //         z += -outwardSign * Config::STRAFE_INWARD * sin(swingProgress * PI) * fabs(strafeCmd);
+            //         // ...and reposition the foothold in the travel direction.
+            //         float move = -cos(swingProgress * PI); // -1 -> 1
+            //         z += move * strafeCmd * (Config::STRAFE_PUSH / 2.0f);
+            //     } else {
+            //         // Stance: push to translate the body across.
+            //         float move = cos(stanceProgress * PI); // 1 -> -1
+            //         z += move * strafeCmd * (Config::STRAFE_PUSH / 2.0f);
+            //     }
+            // }
         }
 
         LegAngles angles = IKSolver::calculate(x, y, z, 0, 0, 0);
 
-        if (i == 0 && shouldDebug) {
-            Serial.printf("c:%.1f f:%.1f t:%.1f\n", angles.coxa, angles.femur, angles.tibia);
-        }
+		if(shouldDebug)
+        	dbgFemur[i] = angles.femur;
+
         servoController.setAngle(Config::LEGS[i].coxa, angles.coxa);
         servoController.setAngle(Config::LEGS[i].femur, angles.femur);
         servoController.setAngle(Config::LEGS[i].tibia, angles.tibia);
+    }
+
+    // Per-leg femur command summary (once/sec). Watch these while trotting: FL and HR
+    // share a phase, FR and HL share the other, so over a cycle all four should sweep
+    // through the SAME range. If they do but a left femur is still stuck, it's hardware.
+    if (shouldDebug) {
+        Serial.printf("[Femur cmd] FL:%.1f FR:%.1f HL:%.1f HR:%.1f\n",
+                      dbgFemur[0], dbgFemur[1], dbgFemur[2], dbgFemur[3]);
     }
 }

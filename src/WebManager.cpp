@@ -148,10 +148,10 @@ void WebManager::handleGait() {
         if (cmd == "stop") robot.setRC(0, 0, 0, 0, 0);
         else if (cmd == "forward") robot.setRC(1.0, 0, 0, 0, 0);
         else if (cmd == "backward") robot.setRC(-1.0, 0, 0, 0, 0);
-        else if (cmd == "strafe_left") robot.setRC(0, 0, 0, 0, 1.0);
-        else if (cmd == "strafe_right") robot.setRC(0, 0, 0, 0, -1.0);
-        else if (cmd == "rotate_left") robot.setRC(0, -1.0, 0, 0, 0);
-        else if (cmd == "rotate_right") robot.setRC(0, 1.0, 0, 0, 0);
+        else if (cmd == "strafe_left") robot.setRC(0, 0, 0, 0, Config::STRAFE_CMD_SPEED);
+        else if (cmd == "strafe_right") robot.setRC(0, 0, 0, 0, -Config::STRAFE_CMD_SPEED);
+        else if (cmd == "rotate_left") robot.setRC(0, -Config::ROT_CMD_SPEED, 0, 0, 0);
+        else if (cmd == "rotate_right") robot.setRC(0, Config::ROT_CMD_SPEED, 0, 0, 0);
     }
     server.send(200, "text/plain", "OK");
 }
