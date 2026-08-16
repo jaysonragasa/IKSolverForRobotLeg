@@ -121,11 +121,9 @@ void GaitController::update(float baseX, float baseY, float baseZ) {
 
     // Advance the gait phase ONLY if we are commanding movement
     if (moveSpeed > 0.02f) { // tighter deadzone now that it's smoothed
-        // Map stick magnitude (0..1) to a step cadence in Hz. A gamma curve boosts the
-        // low end and a minimum floor keeps a light stick brisk, so the dog doesn't
-        // struggle at low throttle. Tune in Config.
-        float shaped = pow(moveSpeed, Config::GAIT_SPEED_GAMMA); // 0..1, low-end boosted
-        float cadenceHz = Config::GAIT_MIN_HZ + shaped * (Config::GAIT_MAX_HZ - Config::GAIT_MIN_HZ);
+        // Keep step cadence fixed at MAX_HZ so legs cycle rapidly even at low throttle.
+        // The throttle (moveSpeed) only dictates the stride amplitude, not the frequency.
+        float cadenceHz = Config::GAIT_MAX_HZ;
         // Strafing steps faster than walking to keep the body balanced during the
         // lateral crab-walk. Blend the boost in proportional to how much of the input
         // is strafe vs forward/turn.

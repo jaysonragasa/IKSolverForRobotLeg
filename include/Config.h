@@ -210,7 +210,7 @@ namespace Config {
     //   GAIT_MAX_HZ  - cadence at full stick
     //   GAIT_SPEED_GAMMA - <1.0 boosts the low end (0.5 = strong boost, 1.0 = linear)
     constexpr float GAIT_MIN_HZ = 1.2f;
-    constexpr float GAIT_MAX_HZ = 2.5f;
+    constexpr float GAIT_MAX_HZ = 4.0f;
     constexpr float GAIT_SPEED_GAMMA = 0.55f;
 
     // --- Gait Tuning ---
@@ -222,7 +222,7 @@ namespace Config {
     constexpr GaitParams GAITS[3] = {
         // swingRatio, stepHeight, stepLength, liftShape
         {0.25f, 15.0f, 80.0f, 1.00f}, // WALK  - creep, one leg airborne, gentle arc
-        {0.50f, 15.0f, 60.0f, 0.55f}, // TROT  - marching trot (Spot-style)
+        {0.50f, 15.0f, 30.0f, 0.55f}, // TROT  - marching trot (Spot-style)
         {0.50f, 15.0f, 80.0f, 1.00f}  // BOUND - front/back pairs, gentle arc
     };
 
