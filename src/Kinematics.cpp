@@ -57,7 +57,7 @@ LegAngles IKSolver::calculate(float x, float y, float z, float offC, float offF,
     // 4. Calculate Ideal 180-degree geometric positions
     float idealC = fmax(0.0f, fmin(180.0f, 90.0f + coxa_deg + offC));
     float idealF = fmax(0.0f, fmin(180.0f, 90.0f + femur_deg + offF));
-    float idealT = fmax(0.0f, fmin(180.0f, tibia_inner_deg + offT));
+    float idealT = fmax(0.0f, fmin(180.0f, (tibia_inner_deg + offT)));
 
     LegAngles angles;
     angles.coxa = idealC;

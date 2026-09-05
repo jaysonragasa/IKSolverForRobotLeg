@@ -17,8 +17,8 @@ RobotController::RobotController()
  */
 void RobotController::begin() {
     // Start I2C explicitly on pins 21/22
-    //Wire.begin(21, 22);
-    Wire.begin(6, 7);
+    Wire.begin(21, 22);
+    //Wire.begin(6, 7);
 
     // Explicitly start I2C on pins 21 and 22 for ESP32
     // Wire.begin(21, 22); is already called inside imuManager.init() now, 
@@ -120,6 +120,14 @@ void RobotController::update() {
             currentAngles[i] = angles;
         }
     } else {
+        if (currentDance != DanceId::NONE) {
+            float timeSec = millis() / 1000.0f;
+            if (currentDance == DanceId::BOBBING) {
+                gaitController.setRC(0, 0, sin(timeSec * 6.0f), 0, 0);
+            } else if (currentDance == DanceId::SHOULDER) {
+                gaitController.setRC(0, 0, 0, sin(timeSec * 6.0f), 0);
+            }
+        }
         gaitController.update(tX, tY, tZ);
     }
 
@@ -147,9 +155,10 @@ void RobotController::setIK(float tx, float ty, float tz) {
 
 void RobotController::setRC(float t, float y, float p, float r, float s) {
     // Any non-zero movement/pose command releases a held static pose and hands
-    // control back to the gait engine.
-    if (poseActive && (t != 0.0f || y != 0.0f || p != 0.0f || r != 0.0f || s != 0.0f)) {
+    // control back to the gait engine, and stops any active dance.
+    if (t != 0.0f || y != 0.0f || p != 0.0f || r != 0.0f || s != 0.0f) {
         poseActive = false;
+        currentDance = DanceId::NONE;
     }
     gaitController.setRC(t, y, p, r, s);
 }
@@ -200,7 +209,16 @@ void RobotController::setPose(PoseId pose) {
 
     // Stop any locomotion so the static pose isn't fought by the gait engine.
     gaitController.setRC(0, 0, 0, 0, 0);
+    currentDance = DanceId::NONE;
     poseActive = true;
+}
+
+void RobotController::setDance(DanceId dance) {
+    currentDance = dance;
+    if (dance != DanceId::NONE) {
+        poseActive = false;
+        gaitController.setRC(0, 0, 0, 0, 0);
+    }
 }
 
 void RobotController::setLogicalOffset(int leg, int joint, float offset) {

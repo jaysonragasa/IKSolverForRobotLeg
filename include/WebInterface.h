@@ -91,6 +91,12 @@ const char index_html[] PROGMEM = R"rawliteral(
             <button onclick="setPose('power_down')" class="btn-gait-type bg-amber-800 text-amber-100 hover:text-white px-3 py-1 text-[13px] font-bold rounded transition-colors">POWER DOWN</button>
         </div>
 
+        <!-- Dances -->
+        <div class="flex space-x-1 mb-4 bg-gray-800 p-1 rounded-lg border border-gray-700">
+            <button onclick="setDance('bobbing')" class="btn-gait-type bg-purple-700 text-purple-100 hover:text-white px-3 py-1 text-[13px] font-bold rounded transition-colors">BOBBING</button>
+            <button onclick="setDance('shoulder')" class="btn-gait-type bg-pink-700 text-pink-100 hover:text-white px-3 py-1 text-[13px] font-bold rounded transition-colors">SHOULDER DANCE</button>
+        </div>
+
         <div class="grid grid-cols-3 gap-2 mb-4">
             <button onclick="setGait('rotate_left')" class="btn-gait">ROT L</button>
             <button onclick="setGait('forward')" class="btn-gait">FWD</button>
@@ -197,6 +203,10 @@ const char index_html[] PROGMEM = R"rawliteral(
             const btnPID = document.getElementById('btnPID');
             if (statePID) { btnPID.classList.add('active'); btnPID.innerText = 'PID: ON'; }
             else { btnPID.classList.remove('active'); btnPID.innerText = 'PID: OFF'; }
+        }
+        
+        function setDance(name) {
+            fetch('/dance?name=' + name);
         }
 
         function toggleAB() { stateAB = !stateAB; syncToggles(); }

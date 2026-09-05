@@ -79,8 +79,8 @@ namespace Config {
         // Front-Right
         { 
             {148.0f,  1, 1, 0.0f}, // Coxa
-            {147.0f, -1, 1, 0.0f}, // Femur
-            {147.0f,  1, 1, 0.0f}  // Tibia
+            {147.0f,  -1, 1, 0.0f}, // Femur
+            {147.0f,  -1, 1, 0.0f}  // Tibia
         },
         // Hind-Left
         { 

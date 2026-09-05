@@ -60,6 +60,7 @@ void WebManager::setupRoutes() {
     server.on("/gait", HTTP_GET, [this]() { handleGait(); });
     server.on("/gait_type", HTTP_GET, [this]() { handleGaitType(); });
     server.on("/pose", HTTP_GET, [this]() { handlePose(); });
+    server.on("/dance", HTTP_GET, [this]() { handleDance(); });
     server.on("/pid", HTTP_GET, [this]() { handlePID(); });
     server.on("/deadband", HTTP_GET, [this]() { handleDeadband(); });
     server.on("/calibrate", HTTP_GET, [this]() { handleCalibrate(); });
@@ -145,7 +146,10 @@ void WebManager::handleRC() {
 void WebManager::handleGait() {
     if (server.hasArg("cmd")) {
         String cmd = server.arg("cmd");
-        if (cmd == "stop") robot.setRC(0, 0, 0, 0, 0);
+        if (cmd == "stop") {
+            robot.setRC(0, 0, 0, 0, 0);
+            robot.setDance(RobotController::DanceId::NONE);
+        }
         else if (cmd == "forward") robot.setRC(1.0, 0, 0, 0, 0);
         else if (cmd == "backward") robot.setRC(-1.0, 0, 0, 0, 0);
         else if (cmd == "strafe_left") robot.setRC(0, 0, 0, 0, Config::STRAFE_CMD_SPEED);
@@ -177,6 +181,18 @@ void WebManager::handlePose() {
         else if (name == "power_down") robot.setPose(RobotController::PoseId::POWER_DOWN);
         else if (name == "power_up")   robot.setPose(RobotController::PoseId::POWER_UP);
         else { server.send(400, "text/plain", "Unknown pose"); return; }
+        server.send(200, "text/plain", "OK");
+        return;
+    }
+    server.send(400, "text/plain", "Bad Args");
+}
+
+void WebManager::handleDance() {
+    if (server.hasArg("name")) {
+        String name = server.arg("name");
+        if (name == "bobbing")       robot.setDance(RobotController::DanceId::BOBBING);
+        else if (name == "shoulder") robot.setDance(RobotController::DanceId::SHOULDER);
+        else { server.send(400, "text/plain", "Unknown dance"); return; }
         server.send(200, "text/plain", "OK");
         return;
     }

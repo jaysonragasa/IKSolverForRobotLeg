@@ -80,6 +80,16 @@ public:
     void setPose(PoseId pose);
 
     /**
+     * @brief Dance animations selectable from the Web UI.
+     */
+    enum class DanceId { NONE, BOBBING, SHOULDER };
+
+    /**
+     * @brief Activates a continuous dance animation.
+     */
+    void setDance(DanceId dance);
+
+    /**
      * @brief Sets and saves a mechanical zero-point calibration for a specific joint.
      * @param leg The leg index (0-3).
      * @param joint The joint index (0=Coxa, 1=Femur, 2=Tibia).
@@ -130,6 +140,9 @@ private:
     bool poseActive = false;
     Config::FootTarget poseTarget[4];
     Config::FootTarget poseCurrent[4];
+
+    // Dance state
+    DanceId currentDance = DanceId::NONE;
 
     // Cached angles for display
     LegAngles currentAngles[4];
